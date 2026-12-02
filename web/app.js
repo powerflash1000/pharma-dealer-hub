@@ -148,7 +148,18 @@ function fillDropdowns() {
   }
 }
 
-function refilter() { shown = 200; fillDropdowns(); render(); }
+function activeFilters() {
+  return Object.keys(FACETS).filter(k => fsel[k].size).length + ($('#q').value.trim() ? 1 : 0) + ($('#fOrdered').checked ? 1 : 0);
+}
+function refilter() {
+  shown = 200; fillDropdowns(); render();
+  const n = activeFilters(), b = $('#clearFilters');
+  b.classList.toggle('on', n > 0); b.textContent = n ? `🧹 مسح كل الفلاتر (${n})` : '🧹 مسح كل الفلاتر';
+}
+$('#clearFilters').addEventListener('click', () => {
+  for (const k in FACETS) { fsel[k].clear(); fmode[k] = 'in'; ffind[k] = ''; }
+  $('#q').value = ''; $('#fOrdered').checked = false; refilter();
+});
 document.addEventListener('change', e => {
   const k = e.target.dataset?.msK; if (!k) return;
   e.target.checked ? fsel[k].add(e.target.value) : fsel[k].delete(e.target.value); refilter();

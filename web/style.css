@@ -64,3 +64,5 @@ td.pay small.save{color:var(--pri)}
 .ms label.it:hover{background:var(--pri2)}
 .ms label.it .n{margin-inline-start:auto;color:var(--mut);font-size:12px}
 .ms label.it.zero{opacity:.45}
+
+#clearFilters.on{background:#b42318;border-color:#b42318;color:#fff;font-weight:600}

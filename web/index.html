@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dealer Hub — مركز طلبات الوكيل</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -29,6 +29,7 @@
   <div class="ms" data-facet="agent"></div>
   <div class="ms" data-facet="company"></div>
   <label class="chk"><input type="checkbox" id="fOrdered"> المطلوب فقط</label>
+  <button class="btn" id="clearFilters">🧹 مسح كل الفلاتر</button>
   <select id="sort">
     <option value="">↕ الترتيب: زي ملف الوكيل</option>
     <option value="price-desc">سعر العلبة: الأعلى ← الأقل</option>
@@ -59,6 +60,6 @@
 <footer id="totals" class="totals" hidden></footer>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>
