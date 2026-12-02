@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dealer Hub — مركز طلبات الوكيل</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header>
@@ -28,6 +28,7 @@
     <option value="review">⚠️ يحتاج مراجعة</option>
     <option value="none">❔ غير موجود في SFDA</option>
   </select>
+  <select id="fForm"><option value="">كل الأشكال الدوائية</option></select>
   <select id="fAgent"><option value="">كل الوكلاء</option></select>
   <select id="fCompany"><option value="">كل الشركات</option></select>
   <label class="chk"><input type="checkbox" id="fOrdered"> المطلوب فقط</label>
@@ -50,6 +51,6 @@
 <footer id="totals" class="totals" hidden></footer>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

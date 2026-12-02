@@ -1,4 +1,7 @@
-import { buildIndex, matchAll, matchOne } from './matcher.js';
+import { buildIndex, matchAll, matchOne, parseName, guessForm } from './matcher.js';
+
+const FORM_LABELS = { TABLET: '💊 أقراص', CAPSULE: '💊 كبسولات', SYRUP: '🧴 شراب / معلّق / محلول', CREAM: '🧴 كريم / مرهم / جل', DROPS: '💧 قطرة / بخاخ', INJ: '💉 حقن / أمبولات / فيالات', SUPP: 'لبوس / تحاميل', POWDER: 'بودرة / أكياس', OTHER: 'أخرى' };
+const formOf = r => r._form || (r._form = parseName(r.name).form || (r.match.best && guessForm(r.match.best.form || '')) || (/INHALER|EVOHALER|DISKUS|TURBUHALER/i.test(r.name) ? 'DROPS' : null) || 'OTHER');
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -69,6 +72,8 @@ async function loadFile(file) {
 function fillDropdowns() {
   const count = (fn) => { const m = new Map(); rows.forEach(r => { const v = fn(r); if (v) m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
   const opt = (sel, list, all) => { $(sel).innerHTML = `<option value="">${all}</option>` + list.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join(''); };
+  const fm = count(r => formOf(r));
+  $('#fForm').innerHTML = '<option value="">كل الأشكال الدوائية</option>' + fm.map(([v, n]) => `<option value="${v}">${FORM_LABELS[v] || v} (${n})</option>`).join('');
   opt('#fAgent', count(r => agentOf(r)), 'كل الوكلاء');
   opt('#fCompany', count(r => companyOf(r)), 'كل الشركات');
 }
@@ -78,10 +83,11 @@ const net = r => r.price * (1 - r.disc);
 const margin = r => { const p = +r.match.best?.price; return p > 0 && r.price ? (p - net(r)) / p * 100 : null; };
 
 function visible() {
-  const q = $('#q').value.trim().toUpperCase(), st = $('#fStatus').value, ag = $('#fAgent').value, co = $('#fCompany').value;
+  const q = $('#q').value.trim().toUpperCase(), st = $('#fStatus').value, ag = $('#fAgent').value, fo = $('#fForm').value, co = $('#fCompany').value;
   let list = rows.filter(r => {
     if (st && r.match.status !== st) return false;
     if (ag && agentOf(r) !== ag) return false;
+    if (fo && formOf(r) !== fo) return false;
     if (co && companyOf(r) !== co) return false;
     if ($('#fOrdered').checked && !(r.qty > 0)) return false;
     if (q) {
@@ -181,7 +187,7 @@ document.addEventListener('click', e => {
   }
   if (e.target.id === 'showMore') { shown += 300; render(); }
 });
-['#q', '#fStatus', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; render(); }));
+['#q', '#fStatus', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; render(); }));
 $('#file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]).catch(err => { $('#status').textContent = '⚠ ' + err.message; }));
 
 $('#exportXlsx').addEventListener('click', () => {

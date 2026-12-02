@@ -73,7 +73,7 @@ export function buildIndex(drugs) {
   return { byTok, items };
 }
 
-function guessForm(f) {
+export function guessForm(f) {
   const s = f.toUpperCase();
   if (s.includes('TABLET')) return 'TABLET';
   if (s.includes('CAPSULE')) return 'CAPSULE';
