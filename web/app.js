@@ -1,6 +1,18 @@
 import { buildIndex, matchAll, matchOne, parseName, guessForm } from './matcher.js';
 
 const FORM_LABELS = { TABLET: '💊 أقراص', CAPSULE: '💊 كبسولات', SYRUP: '🧴 شراب / معلّق / محلول', CREAM: '🧴 كريم / مرهم / جل', DROPS: '💧 قطرة / بخاخ', INJ: '💉 حقن / أمبولات / فيالات', SUPP: 'لبوس / تحاميل', POWDER: 'بودرة / أكياس', OTHER: 'أخرى' };
+const LEGAL_LABELS = { OTC: '🟢 بدون وصفة (OTC) — ينفع أونلاين', RX: '🔴 يحتاج وصفة طبية — لا يُعرض أونلاين', NONDRUG: '🟣 غير مسجّل كدواء (مكمل / تجميل / عناية غالبًا)' };
+const legalOf = r => !r.match.best || r.match.status === 'none' ? 'NONDRUG' : (/OTC/i.test(r.match.best.legal || '') ? 'OTC' : 'RX');
+const ATC2 = { A02: 'أدوية الحموضة والقرحة', A03: 'تقلصات الجهاز الهضمي', A06: 'ملينات', A07: 'إسهال ومطهرات معوية', A10: 'السكري', A11: 'فيتامينات', A12: 'معادن (كالسيوم...)', A04: 'مضادات القيء',
+  B01: 'مضادات التجلط', B03: 'أنيميا (حديد / B12)', B05: 'محاليل وريدية', C01: 'أدوية القلب', C02: 'الضغط', C03: 'مدرات البول', C07: 'الضغط (بيتا بلوكر)', C08: 'الضغط (حاصرات الكالسيوم)', C09: 'الضغط (ACE / ARB)', C10: 'الكوليسترول والدهون', C05: 'البواسير والدوالي',
+  D01: 'فطريات جلدية', D06: 'مضادات حيوية جلدية', D07: 'كورتيزون موضعي', D10: 'حب الشباب', D11: 'جلدية أخرى', D02: 'مرطبات وواقيات جلد', D08: 'مطهرات جلد',
+  G01: 'مطهرات نسائية', G02: 'نسائية أخرى', G03: 'هرمونات جنسية / منع حمل', G04: 'مسالك بولية',
+  H02: 'كورتيزون (جهازي)', H03: 'الغدة الدرقية', J01: 'مضادات حيوية', J02: 'مضادات فطريات', J05: 'مضادات فيروسات', J07: 'لقاحات',
+  L01: 'أورام', L04: 'مثبطات مناعة', M01: 'مسكنات ومضادات التهاب (NSAIDs)', M02: 'مسكنات موضعية للعضلات', M03: 'باسطات عضلات', M04: 'النقرس', M05: 'هشاشة العظام',
+  N02: 'مسكنات وخافضات حرارة', N03: 'الصرع', N05: 'أدوية نفسية (مهدئات / مضادات ذهان)', N06: 'مضادات اكتئاب ومنشطات', N07: 'جهاز عصبي أخرى', N01: 'تخدير',
+  P01: 'طفيليات', P02: 'ديدان', R01: 'أنف (احتقان / بخاخات)', R02: 'الحلق', R03: 'الربو والجهاز التنفسي', R05: 'الكحة والبرد', R06: 'الحساسية (مضادات هستامين)', S01: 'عيون', S02: 'أذن', V03: 'أخرى علاجية' };
+const ATC1 = { A: 'جهاز هضمي واستقلاب', B: 'دم', C: 'قلب وأوعية', D: 'جلدية', G: 'مسالك ونسائية', H: 'هرمونات', J: 'مضادات عدوى', L: 'أورام ومناعة', M: 'عضلات وعظام', N: 'جهاز عصبي', P: 'طفيليات', R: 'جهاز تنفسي', S: 'عيون وأذن', V: 'متنوعة' };
+const classOf = r => { const a = (r.match.best && r.match.status !== 'none' && r.match.best.atc1 || '').toUpperCase(); if (!a) return ''; return ATC2[a.slice(0, 3)] || ATC1[a[0]] || ''; };
 const formOf = r => r._form || (r._form = parseName(r.name).form || (r.match.best && guessForm(r.match.best.form || '')) || (/INHALER|EVOHALER|DISKUS|TURBUHALER/i.test(r.name) ? 'DROPS' : null) || 'OTHER');
 
 const $ = s => document.querySelector(s);
@@ -89,6 +101,9 @@ function fillDropdowns() {
   const opt = (sel, list, all) => { $(sel).innerHTML = `<option value="">${all}</option>` + list.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join(''); };
   const fm = count(r => formOf(r));
   $('#fForm').innerHTML = '<option value="">كل الأشكال الدوائية</option>' + fm.map(([v, n]) => `<option value="${v}">${FORM_LABELS[v] || v} (${n})</option>`).join('');
+  const lg = count(r => legalOf(r));
+  $('#fLegal').innerHTML = '<option value="">كل الأصناف (وصفة وبدون)</option><option value="ONLINE">🛒 ينفع أونلاين (OTC + غير دوائي)</option>' + lg.map(([v, n]) => `<option value="${v}">${LEGAL_LABELS[v]} (${n})</option>`).join('');
+  opt('#fClass', count(r => classOf(r)), 'كل الفئات العلاجية');
   opt('#fAgent', count(r => agentOf(r)), 'كل الوكلاء');
   opt('#fCompany', count(r => companyOf(r)), 'كل الشركات');
 }
@@ -98,11 +113,13 @@ const net = r => r.price * (1 - r.disc);
 const margin = r => { const p = +r.match.best?.price; return p > 0 && r.price ? (p - net(r)) / p * 100 : null; };
 
 function visible() {
-  const q = $('#q').value.trim().toUpperCase(), st = $('#fStatus').value, ag = $('#fAgent').value, fo = $('#fForm').value, co = $('#fCompany').value;
+  const q = $('#q').value.trim().toUpperCase(), st = $('#fStatus').value, ag = $('#fAgent').value, fo = $('#fForm').value, lgf = $('#fLegal').value, clf = $('#fClass').value, co = $('#fCompany').value;
   let list = rows.filter(r => {
     if (st && r.match.status !== st) return false;
     if (ag && agentOf(r) !== ag) return false;
     if (fo && formOf(r) !== fo) return false;
+    if (lgf && (lgf === 'ONLINE' ? legalOf(r) === 'RX' : legalOf(r) !== lgf)) return false;
+    if (clf && classOf(r) !== clf) return false;
     if (co && companyOf(r) !== co) return false;
     if ($('#fOrdered').checked && !(r.qty > 0)) return false;
     if (q) {
@@ -153,7 +170,7 @@ function render() {
   $('#tbl tbody').innerHTML = part.map(r => {
     const i = rows.indexOf(r), m = margin(r);
     return `<tr class="${r.qty > 0 ? 'ordered' : ''}" data-i="${i}">
-      <td class="code">${esc(r.code)}</td><td class="nm">${esc(r.name)}</td>
+      <td class="code">${esc(r.code)}</td><td class="nm">${esc(r.name)}<div class="tags"><span class="lg lg-${legalOf(r)}">${{ OTC: '🟢 OTC', RX: '🔴 وصفة', NONDRUG: '🟣 غير دوائي' }[legalOf(r)]}</span>${classOf(r) ? `<span class="cl">${esc(classOf(r))}</span>` : ''}</div></td>
       <td class="pc"><span class="${r.disc ? 'old' : ''}">${fmt(r.price)}</span></td>
       <td class="pc">${r.disc ? `<span class="disc">${(r.disc * 100).toFixed(0)}%</span>` : '—'}</td>
       <td class="pc"><span class="after">${fmt(net(r))}</span></td>
@@ -203,13 +220,13 @@ document.addEventListener('click', e => {
   if (e.target.id === 'showMore') { shown += 300; render(); }
   if (e.target.id === 'clearList' && confirm('مسح الملف المحفوظ والكميات؟')) { try { localStorage.removeItem('dh_last'); } catch {} location.reload(); }
 });
-['#q', '#fStatus', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; render(); }));
+['#q', '#fStatus', '#fLegal', '#fClass', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; render(); }));
 $('#file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]).catch(err => { $('#status').textContent = '⚠ ' + err.message; }));
 
 $('#exportXlsx').addEventListener('click', () => {
   const o = rows.filter(r => r.qty > 0);
-  const aoa = [[meta.title || 'ORDER', meta.date || ''], [], ['ITEM CODE', 'ITEM_NAME', 'SALE PRICE', 'DISCOUNT %', 'NET', 'ORDER QTY', 'TOTAL', 'SFDA REG NO', 'SCIENTIFIC NAME', 'AGENT']]
-    .concat(o.map(r => [Number(r.code) || r.code, r.name, r.price, r.disc, +net(r).toFixed(2), r.qty, +(net(r) * r.qty).toFixed(2), r.match.best?.reg || '', r.match.best?.sci || '', agentOf(r)]));
+  const aoa = [[meta.title || 'ORDER', meta.date || ''], [], ['ITEM CODE', 'ITEM_NAME', 'SALE PRICE', 'DISCOUNT %', 'NET', 'ORDER QTY', 'TOTAL', 'SFDA REG NO', 'SCIENTIFIC NAME', 'AGENT', 'LEGAL', 'CLASS']]
+    .concat(o.map(r => [Number(r.code) || r.code, r.name, r.price, r.disc, +net(r).toFixed(2), r.qty, +(net(r) * r.qty).toFixed(2), r.match.best?.reg || '', r.match.best?.sci || '', agentOf(r), { OTC: 'OTC', RX: 'Prescription', NONDRUG: 'Non-drug' }[legalOf(r)], classOf(r)]));
   const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 10 }, { wch: 44 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 30 }, { wch: 24 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ORDER');
   XLSX.writeFile(wb, `order_${new Date().toISOString().slice(0, 10)}.xlsx`);

@@ -41,3 +41,9 @@ td.pc .after{font-size:15px;font-weight:700;color:var(--pri)}
 td.pay b{font-size:15px}td.pay small{display:block;color:var(--mut);font-size:11px}
 td.pay small.save{color:var(--pri)}
 .totals b.big{font-size:17px;color:var(--pri)}
+
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;direction:rtl}
+.lg,.cl{font-size:11px;font-weight:500;border-radius:99px;padding:1px 7px;white-space:nowrap}
+.lg-OTC{background:#e3f6ea;color:#11793f}.lg-RX{background:#fde8e8;color:#b42318}.lg-NONDRUG{background:#efe9fb;color:#6941c6}
+.cl{background:var(--badbg);color:var(--mut)}
+@media(prefers-color-scheme:dark){.lg-OTC{background:#11331f;color:#5fd38d}.lg-RX{background:#3b1414;color:#f19999}.lg-NONDRUG{background:#2a2142;color:#b9a2f0}}
