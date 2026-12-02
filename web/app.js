@@ -142,7 +142,14 @@ const margin = r => { const p = +r.match.best?.price; return p > 0 && r.price ? 
 
 function visible() {
   let list = rows.filter(r => passes(r));
-  if ($('#fHasMargin').checked) list = [...list].sort((a, b) => (margin(b) ?? -1e9) - (margin(a) ?? -1e9));
+  const [key, dir] = ($('#sort').value || '').split('-');
+  const val = { price: r => r.price, disc: r => r.disc, net: r => net(r), margin: r => margin(r), public: r => +r.match.best?.price || null, name: r => r.name };
+  if (key) list = [...list].sort((a, b) => {
+    const x = val[key](a), y = val[key](b);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;   // empty values last
+    const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
+    return dir === 'desc' ? -c : c;
+  });
   return list;
 }
 
@@ -233,7 +240,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'showMore') { shown += 300; render(); }
   if (e.target.id === 'clearList' && confirm('مسح الملف المحفوظ والكميات؟')) { try { localStorage.removeItem('dh_last'); } catch {} location.reload(); }
 });
-['#q', '#fStatus', '#fLegal', '#fClass', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; fillDropdowns(); render(); }));
+['#q', '#fStatus', '#fLegal', '#fClass', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#sort'].forEach(s => $(s).addEventListener('input', () => { shown = 200; fillDropdowns(); render(); }));
 $('#file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]).catch(err => { $('#status').textContent = '⚠ ' + err.message; }));
 
 $('#exportXlsx').addEventListener('click', () => {

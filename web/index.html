@@ -34,7 +34,18 @@
   <select id="fAgent"><option value="">كل الوكلاء</option></select>
   <select id="fCompany"><option value="">كل الشركات</option></select>
   <label class="chk"><input type="checkbox" id="fOrdered"> المطلوب فقط</label>
-  <label class="chk"><input type="checkbox" id="fHasMargin"> مرتّب بالهامش</label>
+  <select id="sort">
+    <option value="">↕ الترتيب: زي ملف الوكيل</option>
+    <option value="price-desc">سعر العلبة: الأعلى ← الأقل</option>
+    <option value="price-asc">سعر العلبة: الأقل ← الأعلى</option>
+    <option value="disc-desc">الخصم: الأعلى ← الأقل</option>
+    <option value="disc-asc">الخصم: الأقل ← الأعلى</option>
+    <option value="net-desc">بعد الخصم: الأعلى ← الأقل</option>
+    <option value="net-asc">بعد الخصم: الأقل ← الأعلى</option>
+    <option value="margin-desc">هامش الربح: الأعلى ← الأقل</option>
+    <option value="public-desc">سعر الجمهور: الأعلى ← الأقل</option>
+    <option value="name-asc">الاسم: A ← Z</option>
+  </select>
 </section>
 
 <main id="tableWrap" hidden>
@@ -53,6 +64,6 @@
 <footer id="totals" class="totals" hidden></footer>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
