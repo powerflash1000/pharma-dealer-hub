@@ -19,6 +19,8 @@ async function init() {
     drugs = await r.json();
     index = buildIndex(drugs);
     $('#status').textContent = `✓ تم تحميل قاموس SFDA: ${drugs.length.toLocaleString()} صنف مسجّل. ارفع إكسل الوكيل للبدء.`;
+    const last = lsGet('dh_last', null);
+    if (last && last.rows?.length) showList(last);
   } catch (e) {
     $('#status').textContent = '⚠ تعذّر تحميل قاموس SFDA: ' + e.message;
   }
@@ -55,11 +57,24 @@ async function loadFile(file) {
   $('#status').textContent = 'جاري قراءة الملف والمطابقة…';
   await new Promise(r => setTimeout(r, 30));
   const parsed = parseWorkbook(await file.arrayBuffer());
+  parsed.fileName = file.name; parsed.savedAt = new Date().toISOString();
+  showList(parsed);
+}
+
+function saveList() {
+  lsSet('dh_last', { title: meta.title, date: meta.date, fileName: meta.fileName, savedAt: meta.savedAt,
+    rows: rows.map(r => ({ code: r.code, name: r.name, price: r.price, disc: r.disc, qty: r.qty })) });
+}
+let saveT; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(saveList, 400); };
+
+function showList(parsed) {
   meta = parsed;
   rows = matchAll(index, parsed.rows);
   applyOverrides();
   const cnt = s => rows.filter(r => r.match.status === s).length;
-  $('#status').textContent = `${parsed.title} ${parsed.date ? '— ' + parsed.date : ''}`;
+  const when = parsed.savedAt ? new Date(parsed.savedAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  $('#status').innerHTML = `${esc(parsed.title)} ${parsed.date ? '— ' + esc(parsed.date) : ''} <span class="k">· ${esc(parsed.fileName || '')} · اترفع ${esc(when)} · محفوظ في المتصفح</span> <button class="btn" id="clearList">🗑 مسح الملف</button>`;
+  saveList();
   $('#summary').hidden = $('#filters').hidden = $('#tableWrap').hidden = $('#totals').hidden = false;
   $('#summary').innerHTML = [
     ['الأصناف', rows.length], ['✅ مطابق', cnt('auto')], ['⚠️ مراجعة', cnt('review')], ['❔ غير موجود', cnt('none')],
@@ -173,7 +188,7 @@ document.addEventListener('input', e => {
   const r = rows[+i]; r.qty = Math.max(0, +e.target.value || 0);
   e.target.closest('tr').classList.toggle('ordered', r.qty > 0);
   document.querySelector(`[data-line="${i}"]`).innerHTML = payCell(r);
-  totals();
+  totals(); saveSoon();
 });
 document.addEventListener('change', e => {
   const i = e.target.dataset?.alt; if (i == null) return;
@@ -186,6 +201,7 @@ document.addEventListener('click', e => {
     r.match.status = 'auto'; r.match.confirmed = true; render();
   }
   if (e.target.id === 'showMore') { shown += 300; render(); }
+  if (e.target.id === 'clearList' && confirm('مسح الملف المحفوظ والكميات؟')) { try { localStorage.removeItem('dh_last'); } catch {} location.reload(); }
 });
 ['#q', '#fStatus', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; render(); }));
 $('#file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]).catch(err => { $('#status').textContent = '⚠ ' + err.message; }));
