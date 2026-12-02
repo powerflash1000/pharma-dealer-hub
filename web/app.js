@@ -96,22 +96,23 @@ function showList(parsed) {
   shown = 200; render();
 }
 
-// Faceted filters: each dropdown's counts come from rows matching all the OTHER filters.
+// Faceted multi-select filters. Each list's counts come from rows matching all the OTHER filters.
 const FACETS = {
-  status: { sel: '#fStatus', get: r => r.match.status, all: 'كل الحالات', label: v => ({ auto: '✅ مطابق', review: '⚠️ يحتاج مراجعة', none: '❔ غير موجود في SFDA' }[v] || v) },
-  legal:  { sel: '#fLegal', get: r => legalOf(r), all: 'كل الأصناف (وصفة وبدون)', label: v => LEGAL_LABELS[v] || v,
-            test: (r, v) => v === 'ONLINE' ? legalOf(r) !== 'RX' : legalOf(r) === v, extra: list => `<option value="ONLINE">🛒 ينفع أونلاين (OTC + غير دوائي) (${list.filter(r => legalOf(r) !== 'RX').length})</option>` },
-  cls:    { sel: '#fClass', get: r => classOf(r), all: 'كل الفئات العلاجية' },
-  form:   { sel: '#fForm', get: r => formOf(r), all: 'كل الأشكال الدوائية', label: v => FORM_LABELS[v] || v },
-  agent:  { sel: '#fAgent', get: r => agentOf(r), all: 'كل الوكلاء' },
-  company:{ sel: '#fCompany', get: r => companyOf(r), all: 'كل الشركات' },
+  status: { title: 'الحالة', get: r => r.match.status, label: v => ({ auto: '✅ مطابق', review: '⚠️ يحتاج مراجعة', none: '❔ غير موجود في SFDA' }[v] || v) },
+  legal:  { title: 'العرض أونلاين', get: r => legalOf(r), label: v => LEGAL_LABELS[v] || v, quick: [['🛒 ينفع أونلاين', ['OTC', 'NONDRUG']]] },
+  cls:    { title: 'الفئة العلاجية', get: r => classOf(r) || '— بدون فئة', search: true },
+  form:   { title: 'الشكل الدوائي', get: r => formOf(r), label: v => FORM_LABELS[v] || v },
+  agent:  { title: 'الوكيل', get: r => agentOf(r) || '— بدون وكيل', search: true },
+  company:{ title: 'الشركة', get: r => companyOf(r) || '— بدون شركة', search: true },
 };
+const fsel = {}, fmode = {}, ffind = {};
+for (const k in FACETS) { fsel[k] = new Set(); fmode[k] = 'in'; ffind[k] = ''; }
 
 function passes(r, skip) {
-  for (const [k, f] of Object.entries(FACETS)) {
-    if (k === skip) continue;
-    const v = $(f.sel).value;
-    if (v && !(f.test ? f.test(r, v) : f.get(r) === v)) return false;
+  for (const k in FACETS) {
+    if (k === skip || !fsel[k].size) continue;
+    const has = fsel[k].has(FACETS[k].get(r));
+    if (fmode[k] === 'in' ? !has : has) return false;
   }
   if ($('#fOrdered').checked && !(r.qty > 0)) return false;
   const q = $('#q').value.trim().toUpperCase();
@@ -125,16 +126,52 @@ function passes(r, skip) {
 
 function fillDropdowns() {
   for (const [k, f] of Object.entries(FACETS)) {
-    const el = $(f.sel), cur = el.value;
+    const box = document.querySelector(`.ms[data-facet="${k}"]`);
+    const wasOpen = box.querySelector('details')?.open;
     const list = rows.filter(r => passes(r, k));
-    const m = new Map(); list.forEach(r => { const v = f.get(r); if (v) m.set(v, (m.get(v) || 0) + 1); });
-    if (cur && cur !== 'ONLINE' && !m.has(cur)) m.set(cur, 0);           // keep the current choice visible
+    const m = new Map(); list.forEach(r => { const v = f.get(r); m.set(v, (m.get(v) || 0) + 1); });
+    for (const v of fsel[k]) if (!m.has(v)) m.set(v, 0);
     const lab = f.label || (v => v);
-    el.innerHTML = `<option value="">${f.all} (${list.length})</option>` + (f.extra ? f.extra(list) : '') +
-      [...m].sort((a, b) => b[1] - a[1]).map(([v, n]) => `<option value="${esc(v)}">${esc(lab(v))} (${n})</option>`).join('');
-    el.value = cur;
+    const n = fsel[k].size, ex = fmode[k] === 'ex';
+    const sum = !n ? `${f.title}: الكل (${list.length})` : `${f.title}: ${ex ? '🚫 ما عدا ' : ''}${n === 1 ? lab([...fsel[k]][0]) : n + ' مختارة'}`;
+    const items = [...m].sort((a, b) => b[1] - a[1]).filter(([v]) => !ffind[k] || String(lab(v)).toUpperCase().includes(ffind[k].toUpperCase()));
+    box.innerHTML = `<details${wasOpen ? ' open' : ''}><summary class="${n ? (ex ? 'ex' : 'on') : ''}">${esc(sum)} ▾</summary><div class="pop">
+      <div class="bar">
+        <button class="btn" data-ms-all="${k}">☑ الكل</button>
+        <button class="btn" data-ms-none="${k}">☐ مسح</button>
+        <button class="btn ${ex ? 'exon' : ''}" data-ms-mode="${k}">${ex ? '🚫 وضع الاستثناء' : '✓ وضع الاختيار'}</button>
+        ${(f.quick || []).map(([t, vals], qi) => `<button class="btn" data-ms-quick="${k}|${qi}">${t}</button>`).join('')}
+      </div>
+      ${f.search ? `<input class="find" data-ms-find="${k}" placeholder="🔍 ابحث في ${f.title}…" value="${esc(ffind[k])}">` : ''}
+      <div class="list">${items.map(([v, c]) => `<label class="it${c ? '' : ' zero'}"><input type="checkbox" data-ms-k="${k}" value="${esc(v)}"${fsel[k].has(v) ? ' checked' : ''}> <span>${esc(lab(v))}</span><span class="n">${c}</span></label>`).join('') || '<div class="k">لا يوجد</div>'}</div>
+    </div></details>`;
   }
 }
+
+function refilter() { shown = 200; fillDropdowns(); render(); }
+document.addEventListener('change', e => {
+  const k = e.target.dataset?.msK; if (!k) return;
+  e.target.checked ? fsel[k].add(e.target.value) : fsel[k].delete(e.target.value); refilter();
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ms-all],[data-ms-none],[data-ms-mode],[data-ms-quick]');
+  if (t) {
+    const d = t.dataset;
+    if (d.msAll) { const k = d.msAll; document.querySelectorAll(`.ms[data-facet="${k}"] input[data-ms-k]`).forEach(i => fsel[k].add(i.value)); }
+    if (d.msNone) { fsel[d.msNone].clear(); fmode[d.msNone] = 'in'; }
+    if (d.msMode) fmode[d.msMode] = fmode[d.msMode] === 'in' ? 'ex' : 'in';
+    if (d.msQuick) { const [k, qi] = d.msQuick.split('|'); fsel[k] = new Set(FACETS[k].quick[+qi][1]); fmode[k] = 'in'; }
+    refilter(); return;
+  }
+  // close other open lists when clicking outside
+  document.querySelectorAll('.ms details[open]').forEach(dt => { if (!dt.contains(e.target)) dt.open = false; });
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset?.msFind; if (!k) return;
+  ffind[k] = e.target.value; const pos = e.target.selectionStart; fillDropdowns();
+  const inp = document.querySelector(`[data-ms-find="${k}"]`); inp.focus(); inp.setSelectionRange(pos, pos);
+});
+
 const agentOf = r => r.match.best?.agents?.[0]?.en || r.match.best?.agents?.[0]?.ar || '';
 const companyOf = r => r.match.best?.company?.en || r.match.best?.company?.ar || '';
 const net = r => r.price * (1 - r.disc);
@@ -240,7 +277,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'showMore') { shown += 300; render(); }
   if (e.target.id === 'clearList' && confirm('مسح الملف المحفوظ والكميات؟')) { try { localStorage.removeItem('dh_last'); } catch {} location.reload(); }
 });
-['#q', '#fStatus', '#fLegal', '#fClass', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#sort'].forEach(s => $(s).addEventListener('input', () => { shown = 200; fillDropdowns(); render(); }));
+['#q', '#fOrdered', '#sort'].forEach(s => $(s).addEventListener('input', refilter));
 $('#file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]).catch(err => { $('#status').textContent = '⚠ ' + err.message; }));
 
 $('#exportXlsx').addEventListener('click', () => {

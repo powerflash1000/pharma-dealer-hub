@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dealer Hub — مركز طلبات الوكيل</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header>
@@ -22,17 +22,12 @@
 
 <section id="filters" class="filters" hidden>
   <input id="q" placeholder="🔍 بحث: اسم / كود / مادة فعالة / وكيل / شركة">
-  <select id="fStatus">
-    <option value="">كل الحالات</option>
-    <option value="auto">✅ مطابق</option>
-    <option value="review">⚠️ يحتاج مراجعة</option>
-    <option value="none">❔ غير موجود في SFDA</option>
-  </select>
-  <select id="fLegal"><option value="">كل الأصناف (وصفة وبدون)</option></select>
-  <select id="fClass"><option value="">كل الفئات العلاجية</option></select>
-  <select id="fForm"><option value="">كل الأشكال الدوائية</option></select>
-  <select id="fAgent"><option value="">كل الوكلاء</option></select>
-  <select id="fCompany"><option value="">كل الشركات</option></select>
+  <div class="ms" data-facet="status"></div>
+  <div class="ms" data-facet="legal"></div>
+  <div class="ms" data-facet="cls"></div>
+  <div class="ms" data-facet="form"></div>
+  <div class="ms" data-facet="agent"></div>
+  <div class="ms" data-facet="company"></div>
   <label class="chk"><input type="checkbox" id="fOrdered"> المطلوب فقط</label>
   <select id="sort">
     <option value="">↕ الترتيب: زي ملف الوكيل</option>
@@ -64,6 +59,6 @@
 <footer id="totals" class="totals" hidden></footer>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

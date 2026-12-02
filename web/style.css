@@ -47,3 +47,20 @@ td.pay small.save{color:var(--pri)}
 .lg-OTC{background:#e3f6ea;color:#11793f}.lg-RX{background:#fde8e8;color:#b42318}.lg-NONDRUG{background:#efe9fb;color:#6941c6}
 .cl{background:var(--badbg);color:var(--mut)}
 @media(prefers-color-scheme:dark){.lg-OTC{background:#11331f;color:#5fd38d}.lg-RX{background:#3b1414;color:#f19999}.lg-NONDRUG{background:#2a2142;color:#b9a2f0}}
+
+.ms{position:relative}
+.ms>details>summary{list-style:none;cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.ms>details>summary::-webkit-details-marker{display:none}
+.ms>details>summary.on{border-color:var(--pri);color:var(--pri);font-weight:600}
+.ms>details>summary.ex{border-color:#b42318;color:#b42318}
+.ms .pop{position:absolute;z-index:20;top:calc(100% + 4px);inset-inline-start:0;width:340px;max-width:92vw;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.15);padding:8px}
+.ms .bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.ms .bar button{font-size:12px;padding:4px 8px}
+.ms .bar button.act{background:var(--pri);color:#fff;border-color:var(--pri)}
+.ms .bar button.exon{background:#b42318;color:#fff;border-color:#b42318}
+.ms .find{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;background:var(--card);color:var(--ink);font:inherit}
+.ms .list{max-height:300px;overflow:auto}
+.ms label.it{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
+.ms label.it:hover{background:var(--pri2)}
+.ms label.it .n{margin-inline-start:auto;color:var(--mut);font-size:12px}
+.ms label.it.zero{opacity:.45}
