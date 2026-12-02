@@ -96,16 +96,44 @@ function showList(parsed) {
   shown = 200; render();
 }
 
+// Faceted filters: each dropdown's counts come from rows matching all the OTHER filters.
+const FACETS = {
+  status: { sel: '#fStatus', get: r => r.match.status, all: 'كل الحالات', label: v => ({ auto: '✅ مطابق', review: '⚠️ يحتاج مراجعة', none: '❔ غير موجود في SFDA' }[v] || v) },
+  legal:  { sel: '#fLegal', get: r => legalOf(r), all: 'كل الأصناف (وصفة وبدون)', label: v => LEGAL_LABELS[v] || v,
+            test: (r, v) => v === 'ONLINE' ? legalOf(r) !== 'RX' : legalOf(r) === v, extra: list => `<option value="ONLINE">🛒 ينفع أونلاين (OTC + غير دوائي) (${list.filter(r => legalOf(r) !== 'RX').length})</option>` },
+  cls:    { sel: '#fClass', get: r => classOf(r), all: 'كل الفئات العلاجية' },
+  form:   { sel: '#fForm', get: r => formOf(r), all: 'كل الأشكال الدوائية', label: v => FORM_LABELS[v] || v },
+  agent:  { sel: '#fAgent', get: r => agentOf(r), all: 'كل الوكلاء' },
+  company:{ sel: '#fCompany', get: r => companyOf(r), all: 'كل الشركات' },
+};
+
+function passes(r, skip) {
+  for (const [k, f] of Object.entries(FACETS)) {
+    if (k === skip) continue;
+    const v = $(f.sel).value;
+    if (v && !(f.test ? f.test(r, v) : f.get(r) === v)) return false;
+  }
+  if ($('#fOrdered').checked && !(r.qty > 0)) return false;
+  const q = $('#q').value.trim().toUpperCase();
+  if (q) {
+    const b = r.match.best;
+    const hay = (r.code + ' ' + r.name + ' ' + (b ? [b.trade, b.sci, b.company?.en, agentOf(r), b.atc1, b.reg].join(' ') : '')).toUpperCase();
+    if (!q.split(/\s+/).every(t => hay.includes(t))) return false;
+  }
+  return true;
+}
+
 function fillDropdowns() {
-  const count = (fn) => { const m = new Map(); rows.forEach(r => { const v = fn(r); if (v) m.set(v, (m.get(v) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
-  const opt = (sel, list, all) => { $(sel).innerHTML = `<option value="">${all}</option>` + list.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join(''); };
-  const fm = count(r => formOf(r));
-  $('#fForm').innerHTML = '<option value="">كل الأشكال الدوائية</option>' + fm.map(([v, n]) => `<option value="${v}">${FORM_LABELS[v] || v} (${n})</option>`).join('');
-  const lg = count(r => legalOf(r));
-  $('#fLegal').innerHTML = '<option value="">كل الأصناف (وصفة وبدون)</option><option value="ONLINE">🛒 ينفع أونلاين (OTC + غير دوائي)</option>' + lg.map(([v, n]) => `<option value="${v}">${LEGAL_LABELS[v]} (${n})</option>`).join('');
-  opt('#fClass', count(r => classOf(r)), 'كل الفئات العلاجية');
-  opt('#fAgent', count(r => agentOf(r)), 'كل الوكلاء');
-  opt('#fCompany', count(r => companyOf(r)), 'كل الشركات');
+  for (const [k, f] of Object.entries(FACETS)) {
+    const el = $(f.sel), cur = el.value;
+    const list = rows.filter(r => passes(r, k));
+    const m = new Map(); list.forEach(r => { const v = f.get(r); if (v) m.set(v, (m.get(v) || 0) + 1); });
+    if (cur && cur !== 'ONLINE' && !m.has(cur)) m.set(cur, 0);           // keep the current choice visible
+    const lab = f.label || (v => v);
+    el.innerHTML = `<option value="">${f.all} (${list.length})</option>` + (f.extra ? f.extra(list) : '') +
+      [...m].sort((a, b) => b[1] - a[1]).map(([v, n]) => `<option value="${esc(v)}">${esc(lab(v))} (${n})</option>`).join('');
+    el.value = cur;
+  }
 }
 const agentOf = r => r.match.best?.agents?.[0]?.en || r.match.best?.agents?.[0]?.ar || '';
 const companyOf = r => r.match.best?.company?.en || r.match.best?.company?.ar || '';
@@ -113,22 +141,7 @@ const net = r => r.price * (1 - r.disc);
 const margin = r => { const p = +r.match.best?.price; return p > 0 && r.price ? (p - net(r)) / p * 100 : null; };
 
 function visible() {
-  const q = $('#q').value.trim().toUpperCase(), st = $('#fStatus').value, ag = $('#fAgent').value, fo = $('#fForm').value, lgf = $('#fLegal').value, clf = $('#fClass').value, co = $('#fCompany').value;
-  let list = rows.filter(r => {
-    if (st && r.match.status !== st) return false;
-    if (ag && agentOf(r) !== ag) return false;
-    if (fo && formOf(r) !== fo) return false;
-    if (lgf && (lgf === 'ONLINE' ? legalOf(r) === 'RX' : legalOf(r) !== lgf)) return false;
-    if (clf && classOf(r) !== clf) return false;
-    if (co && companyOf(r) !== co) return false;
-    if ($('#fOrdered').checked && !(r.qty > 0)) return false;
-    if (q) {
-      const b = r.match.best;
-      const hay = (r.code + ' ' + r.name + ' ' + (b ? [b.trade, b.sci, b.company?.en, agentOf(r), b.atc1, b.reg].join(' ') : '')).toUpperCase();
-      if (!q.split(/\s+/).every(t => hay.includes(t))) return false;
-    }
-    return true;
-  });
+  let list = rows.filter(r => passes(r));
   if ($('#fHasMargin').checked) list = [...list].sort((a, b) => (margin(b) ?? -1e9) - (margin(a) ?? -1e9));
   return list;
 }
@@ -220,7 +233,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'showMore') { shown += 300; render(); }
   if (e.target.id === 'clearList' && confirm('مسح الملف المحفوظ والكميات؟')) { try { localStorage.removeItem('dh_last'); } catch {} location.reload(); }
 });
-['#q', '#fStatus', '#fLegal', '#fClass', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; render(); }));
+['#q', '#fStatus', '#fLegal', '#fClass', '#fForm', '#fAgent', '#fCompany', '#fOrdered', '#fHasMargin'].forEach(s => $(s).addEventListener('input', () => { shown = 200; fillDropdowns(); render(); }));
 $('#file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]).catch(err => { $('#status').textContent = '⚠ ' + err.message; }));
 
 $('#exportXlsx').addEventListener('click', () => {
