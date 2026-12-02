@@ -133,29 +133,40 @@ function render() {
     const i = rows.indexOf(r), m = margin(r);
     return `<tr class="${r.qty > 0 ? 'ordered' : ''}" data-i="${i}">
       <td class="code">${esc(r.code)}</td><td class="nm">${esc(r.name)}</td>
-      <td class="num">${fmt(r.price)}</td><td class="num">${(r.disc * 100).toFixed(0)}%</td><td class="num"><b>${fmt(net(r))}</b></td>
+      <td class="pc"><span class="${r.disc ? 'old' : ''}">${fmt(r.price)}</span></td>
+      <td class="pc">${r.disc ? `<span class="disc">${(r.disc * 100).toFixed(0)}%</span>` : '—'}</td>
+      <td class="pc"><span class="after">${fmt(net(r))}</span></td>
+      <td class="pc"><input class="qty" type="number" min="0" value="${r.qty || ''}" data-qty="${i}" placeholder="0"></td>
+      <td class="pc pay" data-line="${i}">${payCell(r)}</td>
       <td>${sfCell(r, i)}</td>
       <td class="num">${r.match.best ? fmt(r.match.best.price) : '—'}</td>
       <td class="num ${m != null ? (m >= 25 ? 'good' : m < 10 ? 'low' : '') : ''}">${m != null ? m.toFixed(0) + '%' : '—'}</td>
-      <td><input class="qty" type="number" min="0" value="${r.qty || ''}" data-qty="${i}"></td>
-      <td class="num" data-line="${i}">${r.qty > 0 ? fmt(net(r) * r.qty) : ''}</td>
       <td>${links(r)}</td></tr>`;
   }).join('');
   $('#more').innerHTML = list.length > shown ? `<button class="btn" id="showMore">عرض المزيد (${(list.length - shown).toLocaleString()} متبقي)</button>` : `${list.length.toLocaleString()} صنف`;
   totals();
 }
 
+function payCell(r) {
+  if (!(r.qty > 0)) return '<small>—</small>';
+  const before = r.price * r.qty, after = net(r) * r.qty;
+  return `<b>${fmt(after)}</b><small>${r.qty} × ${fmt(net(r))}</small>` +
+    (r.disc ? `<small>بدل ${fmt(before)}</small><small class="save">وفّرت ${fmt(before - after)}</small>` : '');
+}
+
 function totals() {
   const o = rows.filter(r => r.qty > 0);
   const sum = o.reduce((s, r) => s + net(r) * r.qty, 0);
-  $('#totals').innerHTML = `<span>أصناف مطلوبة: <b>${o.length}</b></span><span>إجمالي القطع: <b>${o.reduce((s, r) => s + r.qty, 0)}</b></span><span>الإجمالي الصافي: <b>${fmt(sum)}</b> ر.س</span>`;
+  const before = o.reduce((s, r) => s + r.price * r.qty, 0);
+  $('#totals').innerHTML = `<span>أصناف مطلوبة: <b>${o.length}</b></span><span>عدد العلب: <b>${o.reduce((s, r) => s + r.qty, 0)}</b></span>` +
+    `<span>قبل الخصم: <b>${fmt(before)}</b></span><span>الخصم: <b>${fmt(before - sum)}</b></span><span>هتدفع: <b class="big">${fmt(sum)}</b> ر.س</span>`;
 }
 
 document.addEventListener('input', e => {
   const i = e.target.dataset?.qty; if (i == null) return;
   const r = rows[+i]; r.qty = Math.max(0, +e.target.value || 0);
   e.target.closest('tr').classList.toggle('ordered', r.qty > 0);
-  document.querySelector(`[data-line="${i}"]`).textContent = r.qty > 0 ? fmt(net(r) * r.qty) : '';
+  document.querySelector(`[data-line="${i}"]`).innerHTML = payCell(r);
   totals();
 });
 document.addEventListener('change', e => {

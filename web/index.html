@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dealer Hub — مركز طلبات الوكيل</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
@@ -37,8 +37,10 @@
 <main id="tableWrap" hidden>
   <table id="tbl">
     <thead><tr>
-      <th>الكود</th><th>الصنف (الوكيل)</th><th>سعر البيع</th><th>خصم</th><th>الصافي</th>
-      <th>بيانات SFDA</th><th>سعر الجمهور</th><th>هامش</th><th>كمية</th><th>الإجمالي</th><th>أسعار أونلاين</th>
+      <th>الكود</th><th>الصنف (الوكيل)</th>
+      <th class="pc">سعر العلبة<br>قبل الخصم</th><th class="pc">الخصم</th><th class="pc">سعر العلبة<br>بعد الخصم</th>
+      <th class="pc">الكمية</th><th class="pc">هتدفع</th>
+      <th>بيانات SFDA</th><th>سعر الجمهور</th><th>هامش</th><th>أسعار أونلاين</th>
     </tr></thead>
     <tbody></tbody>
   </table>
@@ -48,6 +50,6 @@
 <footer id="totals" class="totals" hidden></footer>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

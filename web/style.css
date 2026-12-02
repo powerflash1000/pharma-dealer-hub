@@ -32,3 +32,12 @@ input.qty{width:64px;padding:5px;border:1px solid var(--line);border-radius:6px;
 .more{padding:10px;text-align:center;color:var(--mut)}
 @media print{header,.filters,.summary,.status,.more,.links,.totals,select.alt,.hdr-actions{display:none!important}
  body{background:#fff;color:#000}main{border:0;margin:0}tr:not(.ordered){display:none}table{min-width:0;font-size:11px}}
+
+th.pc{background:var(--pri2);color:var(--pri);text-align:center}
+td.pc{background:color-mix(in srgb,var(--pri2) 45%,transparent);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.pc .old{color:var(--mut);text-decoration:line-through}
+td.pc .disc{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:99px;padding:1px 8px;font-weight:700}
+td.pc .after{font-size:15px;font-weight:700;color:var(--pri)}
+td.pay b{font-size:15px}td.pay small{display:block;color:var(--mut);font-size:11px}
+td.pay small.save{color:var(--pri)}
+.totals b.big{font-size:17px;color:var(--pri)}
