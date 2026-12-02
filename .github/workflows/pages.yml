@@ -1,0 +1,24 @@
+name: Build & deploy
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+  schedule: [{ cron: '0 3 1 * *' }]     # refresh SFDA list monthly
+permissions: { contents: write, pages: write, id-token: write }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Refresh SFDA data (scheduled / manual runs only)
+        if: github.event_name != 'push'
+        run: |
+          node scripts/fetch-sfda.mjs
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add web/data/sfda_drugs.json && (git commit -m "chore: refresh SFDA list" && git push || true)
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web }
+      - id: d
+        uses: actions/deploy-pages@v4
